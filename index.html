@@ -41,7 +41,7 @@ body{font-family:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-ser
     var bin=atob(x[1].replace(/\s+/g,"")),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     var kb=atob(k.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-k.length%4)%4)),kk=new Uint8Array(kb.length);for(var j=0;j<kb.length;j++)kk[j]=kb.charCodeAt(j);
     return crypto.subtle.importKey("raw",kk,"AES-GCM",false,["decrypt"]).then(function(key){return crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));}).then(function(pt){
-      var html=new TextDecoder().decode(pt);document.open();document.write(html);document.close();
+      var html=new TextDecoder().decode(pt);var v=(location.hash.match(/[#&]v=([a-z]+)/)||[])[1];document.open();document.write(html);document.close();if(v){setTimeout(function(){location.hash="#"+v},50);}
     }).catch(function(){fail("열쇠가 맞지 않습니다","<b>링크의 열쇠(#k=…)가 올바르지 않습니다.</b><br>최신 배포 링크를 다시 받아 주세요.");});
   }).catch(function(){fail("페이지를 불러오지 못했습니다","잠시 후 새로 고침해 주세요.");});
 })();
