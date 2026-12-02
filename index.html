@@ -19,12 +19,13 @@ body{font-family:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-ser
 </style>
 </head>
 <body>
-<div class="box" id="gate"><div class="logo">대웅 SAP <span>AI Day</span></div><p class="msg" id="msg">사내망 연결을 확인하는 중입니다…</p><div class="help" id="help" hidden></div></div>
+<div class="box" id="gate"><div class="logo">대웅 SAP <span>AI Day</span></div><p class="msg" id="msg">사내망 연결을 확인하는 중입니다…</p><div class="help" id="help"><small>브라우저가 “로컬 네트워크(사내망) 접근을 허용할까요?”라고 물으면 <b>허용</b>을 눌러 주세요. 사내망 확인에만 쓰입니다.</small></div></div>
 <script>
 (function(){
   var PROBE="https://vhdwadsqci.sap.daewoong.com:44300/sap/public/ping";
   var msg=document.getElementById("msg"),help=document.getElementById("help");
   function fail(t,h){msg.textContent=t;help.innerHTML=h;help.hidden=false;document.title="사내망 전용 페이지";}
+  var timer0=setTimeout(function(){},0);
   function keyFromHash(){var m=location.hash.match(/[#&]k=([A-Za-z0-9_-]{40,50})/);return m?m[1]:null;}
   var k=keyFromHash();
   try{if(k)sessionStorage.setItem("aiday-k",k);else k=sessionStorage.getItem("aiday-k");}catch(e){}
@@ -32,10 +33,10 @@ body{font-family:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-ser
   if(!window.fetch||!window.crypto||!crypto.subtle){fail("이 브라우저에서는 열 수 없습니다","Chrome·Edge 최신 버전으로 열어 주세요.");return;}
   var ctrl=("AbortController" in window)?new AbortController():null;
   var timer=setTimeout(function(){if(ctrl)ctrl.abort();},8000);
-  var probe=fetch(PROBE+"?t="+Date.now(),{mode:"no-cors",cache:"no-store",credentials:"omit",signal:ctrl&&ctrl.signal}).then(function(){clearTimeout(timer);return true;},function(){clearTimeout(timer);return false;});
+  var probe=fetch(PROBE+"?t="+Date.now(),{mode:"no-cors",cache:"no-store",credentials:"omit",targetAddressSpace:"private",signal:ctrl&&ctrl.signal}).then(function(){clearTimeout(timer);return true;},function(){clearTimeout(timer);return false;});
   var load=fetch("payload.b64",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();});
   Promise.all([probe,load]).then(function(x){
-    if(!x[0]){fail("사내망 밖에서는 열 수 없습니다","<b>이 페이지는 대웅그룹 사내망(또는 VPN)에 연결된 PC에서만 열립니다.</b><br>회사 네트워크에 연결한 뒤 새로 고침해 주세요.<br><small>확인 기준: SAP 품질서버(DSQ) 주소가 사내 DNS에서 풀리는지 봅니다.</small>");return;}
+    if(!x[0]){fail("사내망 밖에서는 열 수 없습니다","<b>이 페이지는 대웅그룹 사내망(또는 VPN)에 연결된 PC에서만 열립니다.</b><br>회사 네트워크에 연결한 뒤 새로 고침해 주세요. 브라우저가 로컬 네트워크 접근을 물었을 때 차단했다면 주소창 왼쪽 자물쇠 → 사이트 설정에서 허용으로 바꾼 뒤 새로 고침하세요.<br><small>확인 기준: SAP 품질서버(DSQ) 주소가 사내 DNS에서 풀리는지 봅니다.</small>");return;}
     msg.textContent="페이지를 여는 중입니다…";
     var bin=atob(x[1].replace(/\s+/g,"")),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     var kb=atob(k.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-k.length%4)%4)),kk=new Uint8Array(kb.length);for(var j=0;j<kb.length;j++)kk[j]=kb.charCodeAt(j);
