@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>대웅 SAP AI Day</title>
+<style>
+html,body{margin:0;height:100%}
+body{font-family:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;background:radial-gradient(900px 500px at 50% -10%,rgba(201,169,97,.18),transparent 60%),linear-gradient(165deg,#07201a,#0b2a21 55%,#10382b);color:#f4ecd8;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+.box{max-width:520px;border:1px solid rgba(201,169,97,.5);border-radius:16px;padding:32px 28px;background:rgba(255,255,255,.05);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.logo{font-family:"Noto Serif KR",Georgia,serif;font-weight:700;font-size:1.4rem;margin-bottom:14px}
+.logo span{color:#c9a961}
+.msg{margin:0;font-size:1rem;color:#dfe8e2}
+.help{margin-top:14px;font-size:.92rem;line-height:1.7;color:#cfd9d3}
+.help b{color:#efe2bf}
+.help small{color:#9fb0a7}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="box" id="gate"><div class="logo">대웅 SAP <span>AI Day</span></div><p class="msg" id="msg">사내망 연결을 확인하는 중입니다…</p><div class="help" id="help" hidden></div></div>
+<script>
+(function(){
+  var PROBE="https://vhdwadsqci.sap.daewoong.com:44300/sap/public/ping";
+  var msg=document.getElementById("msg"),help=document.getElementById("help");
+  function fail(t,h){msg.textContent=t;help.innerHTML=h;help.hidden=false;document.title="사내망 전용 페이지";}
+  function keyFromHash(){var m=location.hash.match(/[#&]k=([A-Za-z0-9_-]{40,50})/);return m?m[1]:null;}
+  var k=keyFromHash();
+  try{if(k)sessionStorage.setItem("aiday-k",k);else k=sessionStorage.getItem("aiday-k");}catch(e){}
+  if(!k){fail("사내에서 배포된 링크로 열어 주세요","<b>링크에 열쇠가 없습니다.</b><br>메신저·메일로 받은 전체 주소(끝에 #k=… 가 붙은 것)를 그대로 눌러 주세요.");return;}
+  if(!window.fetch||!window.crypto||!crypto.subtle){fail("이 브라우저에서는 열 수 없습니다","Chrome·Edge 최신 버전으로 열어 주세요.");return;}
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=setTimeout(function(){if(ctrl)ctrl.abort();},8000);
+  var probe=fetch(PROBE+"?t="+Date.now(),{mode:"no-cors",cache:"no-store",credentials:"omit",signal:ctrl&&ctrl.signal}).then(function(){clearTimeout(timer);return true;},function(){clearTimeout(timer);return false;});
+  var load=fetch("payload.b64",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();});
+  Promise.all([probe,load]).then(function(x){
+    if(!x[0]){fail("사내망 밖에서는 열 수 없습니다","<b>이 페이지는 대웅그룹 사내망(또는 VPN)에 연결된 PC에서만 열립니다.</b><br>회사 네트워크에 연결한 뒤 새로 고침해 주세요.<br><small>확인 기준: SAP 품질서버(DSQ) 주소가 사내 DNS에서 풀리는지 봅니다.</small>");return;}
+    msg.textContent="페이지를 여는 중입니다…";
+    var bin=atob(x[1].replace(/\s+/g,"")),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var kb=atob(k.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-k.length%4)%4)),kk=new Uint8Array(kb.length);for(var j=0;j<kb.length;j++)kk[j]=kb.charCodeAt(j);
+    return crypto.subtle.importKey("raw",kk,"AES-GCM",false,["decrypt"]).then(function(key){return crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12));}).then(function(pt){
+      var html=new TextDecoder().decode(pt);document.open();document.write(html);document.close();
+    }).catch(function(){fail("열쇠가 맞지 않습니다","<b>링크의 열쇠(#k=…)가 올바르지 않습니다.</b><br>최신 배포 링크를 다시 받아 주세요.");});
+  }).catch(function(){fail("페이지를 불러오지 못했습니다","잠시 후 새로 고침해 주세요.");});
+})();
+</script>
+</body>
+</html>
